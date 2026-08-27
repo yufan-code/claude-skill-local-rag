@@ -78,6 +78,13 @@ cat <<'NEXT'
        .venv/bin/python scripts/health_check.py
        .venv/bin/python scripts/test_search.py
 
+     test_search.py 是檢索品質的回歸測試,請把裡面的 CASES 換成你自己
+     領域的問法(口語、簡稱,不要照抄知識庫標題)。沒全中時,先補 CSV
+     的 keywords 欄,再考慮換嵌入模型。
+
+     資料超過 50 筆後,可以跑 tune_embedding.py 比較幾種嵌入文本組合
+     在你的語料上的表現。
+
   5. 啟動服務
        .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 

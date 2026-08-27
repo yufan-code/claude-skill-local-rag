@@ -72,15 +72,22 @@ bash <skill-path>/scripts/bootstrap.sh ~/my-rag
 
 ### 步驟 3:嵌入與匯入
 
-`assets/scripts/import_faq.py` 做的事:讀 CSV → 組合嵌入文本 → 批次向量化 → 重建 collection → 寫入 Qdrant → 驗證筆數。
+`assets/scripts/import_faq.py` 做的事:驗證欄數 → 讀 CSV → 組合嵌入文本 → 批次向量化 → 重建 collection → 寫入 Qdrant → 驗證筆數。
 
-組合嵌入文本時**要把 category / question / answer / keywords 全部串進去**,而不是只嵌入 question:
+頭尾兩個驗證都是在防「無聲的失敗」:
+
+- **欄數驗證** —— 欄位裡有未加引號的半形逗號時,pandas 不會報錯,而是把多出來的欄位當索引、整列位移,`question` 就變成答案的片段。中文資料很容易打出半形逗號,所以先用 `csv` 模組擋下來。
+- **筆數驗證** —— 匯入後比對 Qdrant 的 count 與 CSV 筆數,不符就中止。部分匯入比整個失敗更糟:你會以為系統正常,實際上有一批資料永遠檢索不到。
+
+組合嵌入文本時預設把 category / question / answer / keywords **全部**串進去:
 
 ```python
 f'分類：\n{category}\n\n問題：\n{question}\n\n答案：\n{answer}\n\n關鍵字：\n{keywords}'
 ```
 
-使用者的問法常常更接近答案的內容而非標題(問「延畢要花多少錢」,對應的標題可能是「修業年限相關規定」)。把答案也嵌入進去,召回率會明顯提升。
+因為使用者的問法常常更接近答案的內容而非標題(問「延畢要花多少錢」,對應的標題可能是「修業年限相關規定」)。
+
+但**這個組合是語料相依的**,別當成定律。`assets/scripts/tune_embedding.py` 會在你自己的資料上比較幾種組合的 TOP1 / TOP-k / MRR。`references/architecture.md` 有一個實測案例:同一組變體在 5 筆玩具語料和 169 筆真實語料上,排名完全相反 —— 所以務必用真實語料量。
 
 匯入採取 **recreate collection**(先刪再建)而不是逐筆 upsert。知識庫通常只有幾百到幾萬筆,整批重建只要幾十秒,卻能保證「CSV 刪掉的那筆,資料庫裡也真的消失了」。增量更新最常見的 bug 就是舊資料陰魂不散,繼續被檢索出來餵給 LLM。
 
@@ -107,11 +114,21 @@ f'分類：\n{category}\n\n問題：\n{question}\n\n答案：\n{answer}\n\n關�
 
 ### 步驟 6:驗證
 
+三個層次,由下往上跑:
+
 ```bash
+.venv/bin/python scripts/health_check.py    # 元件都活著嗎
+.venv/bin/python scripts/test_search.py     # 檢索找得到正解嗎
 curl -s -u user:pass http://127.0.0.1:8000/api/health | python3 -m json.tool
 ```
 
-必看兩個欄位:
+`test_search.py` 是**檢索品質的回歸測試**,不是印出來看看就算。它拿一組「使用者真的會打出來的話」對照期望命中的 id,回報 TOP1 與 TOP-k 命中率,沒全中就以非零狀態碼結束。
+
+它用「有沒有進前 k 名」當門檻而不是「排不排第一」:進不了前 k 名代表 LLM 根本看不到正解,再好的 prompt 也救不回來;排第二第三則不太影響生成品質。
+
+寫測試案例時要用口語、簡稱、錯字、舊制名稱 —— 拿知識庫裡的標題去測必然全過,測不出東西。
+
+健康檢查必看兩個欄位:
 
 - `points` —— 應等於 CSV 筆數,不符代表匯入沒完成
 - `llm.local_only` —— **必須是 `true`**

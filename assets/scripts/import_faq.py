@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """從 CSV 匯入知識庫到 Qdrant。整批重建,不做增量更新。"""
-import logging, sys
+import csv, logging, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,9 +17,34 @@ REQUIRED = {"id", "question", "answer"}
 OPTIONAL = ("category", "url", "keywords")
 
 
+def validate_shape(path: Path):
+    """檢查每列欄數是否一致。
+
+    這一步不能省:欄位裡出現未加引號的半形逗號時,pandas 不會報錯,
+    而是把多出來的欄位當成索引,整列無聲位移——question 欄會變成答案的
+    片段,你卻只會看到「匯入成功」。中文資料尤其容易中招,因為輸入法
+    很容易打出半形逗號。與其之後在檢索結果裡才發現,不如在這裡擋下。
+    """
+    with path.open(encoding="utf-8-sig", newline="") as fh:
+        rows = [r for r in csv.reader(fh) if any(cell.strip() for cell in r)]
+    if not rows:
+        raise SystemExit("CSV 是空的")
+    width = len(rows[0])
+    bad = [(i, len(r)) for i, r in enumerate(rows[1:], start=2) if len(r) != width]
+    if bad:
+        detail = "\n".join(f"  第 {i} 行：{n} 欄（標題列為 {width} 欄）" for i, n in bad[:10])
+        more = f"\n  …另有 {len(bad) - 10} 行" if len(bad) > 10 else ""
+        raise SystemExit(
+            f"CSV 欄數不一致，通常是欄位內有未加引號的半形逗號：\n{detail}{more}\n"
+            f"修法：把含逗號的欄位用雙引號包起來（\"文字,文字\"），或改用全形逗號。"
+        )
+
+
 def main():
     if not CSV.exists():
         raise SystemExit(f"CSV 不存在：{CSV}")
+
+    validate_shape(CSV)
 
     # utf-8-sig 同時處理有 BOM(Excel 另存)與沒 BOM 的檔案
     # dtype=str 避免 "001" 這種 id 被轉成整數 1,導致更新時對不上
