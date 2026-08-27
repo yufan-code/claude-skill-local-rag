@@ -1,0 +1,15 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: rag-qdrant
+    ports:
+      # 前面的 127.0.0.1 不能省略。寫成 "6333:6333" 會綁到 0.0.0.0,
+      # 同網段任何人都能讀寫向量庫,而 Qdrant 預設沒有密碼。
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    restart: unless-stopped
+
+volumes:
+  qdrant_storage:

@@ -1,0 +1,46 @@
+:root {
+  --bg: #f7f7f5; --fg: #1c1c1a; --muted: #6b6b66;
+  --card: #ffffff; --line: #e3e3de; --accent: #b8562f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17171a; --fg: #ececea; --muted: #9a9a94;
+    --card: #212125; --line: #33333a; --accent: #e08a63;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, "Noto Sans TC", sans-serif;
+}
+main { max-width: 720px; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+.eyebrow { font-size: .7rem; letter-spacing: .16em; color: var(--muted); }
+h1 { font-size: 1.9rem; margin: .4rem 0 .3rem; }
+.hero > p { color: var(--muted); margin-top: 0; }
+label { display: block; font-size: .85rem; color: var(--muted); margin: 1.5rem 0 .4rem; }
+.search-row { display: flex; gap: .5rem; }
+input {
+  flex: 1; padding: .7rem .9rem; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--card); color: var(--fg); font-size: 1rem;
+}
+input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+button {
+  padding: .7rem 1.3rem; border: 0; border-radius: 8px;
+  background: var(--accent); color: #fff; font-size: 1rem; cursor: pointer;
+}
+button:disabled { opacity: .5; cursor: default; }
+#status { color: var(--muted); font-size: .9rem; margin: 1.5rem 0 0; }
+#answer { margin-top: 1.5rem; }
+#answer h2, #sources-title { font-size: 1rem; color: var(--muted); font-weight: 600; }
+#answer-text { font-size: 1.1rem; white-space: pre-wrap; }
+.disclaimer { font-size: .78rem; color: var(--muted); border-left: 2px solid var(--line); padding-left: .7rem; }
+.card {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 10px; padding: 1rem 1.1rem; margin-bottom: .75rem;
+}
+.card-head { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+.card-head h3 { font-size: .95rem; margin: 0; }
+.card-head span { font-size: .8rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.card p { font-size: .9rem; margin: .5rem 0; }
+.card small { color: var(--muted); font-size: .78rem; }
+.card a { display: inline-block; margin-top: .5rem; font-size: .85rem; color: var(--accent); }
