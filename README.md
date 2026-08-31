@@ -16,7 +16,7 @@
 ## 安裝
 
 ```bash
-git clone https://github.com/<你的帳號>/local-rag-stack.git \
+git clone https://github.com/yufan-code/claude-skill-local-rag.git \
   ~/.claude/skills/local-rag-stack
 ```
 
